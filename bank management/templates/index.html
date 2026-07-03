@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Bank Management System</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background: #f4f7fb;
+            margin: 0;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 900px;
+            margin: auto;
+        }
+
+        h1 {
+            text-align: center;
+            color: #222;
+        }
+
+        .card {
+            background: white;
+            padding: 20px;
+            margin-top: 20px;
+            border-radius: 12px;
+            box-shadow: 0 0 10px rgba(0,0,0,0.08);
+        }
+
+        h3 {
+            margin-top: 0;
+        }
+
+        input {
+            width: 100%;
+            padding: 10px;
+            margin: 8px 0;
+            border: 1px solid #ccc;
+            border-radius: 8px;
+            box-sizing: border-box;
+        }
+
+        button {
+            padding: 10px 15px;
+            margin-top: 8px;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            background: #007bff;
+            color: white;
+        }
+
+        button:hover {
+            opacity: 0.9;
+        }
+
+        .danger {
+            background: #dc3545;
+        }
+
+        .success {
+            background: #28a745;
+        }
+
+        .warning {
+            background: #ff9800;
+        }
+
+        #result {
+            margin-top: 20px;
+            font-weight: bold;
+            text-align: center;
+        }
+
+        #accountDetails, #transactionList {
+            margin-top: 10px;
+            padding: 10px;
+            background: #f8f9fa;
+            border-radius: 8px;
+        }
+
+        ul {
+            padding-left: 20px;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h1>🏦 Bank Management System</h1>
+
+    <div class="card">
+        <h3>Create Account</h3>
+        <input type="number" id="createAccNo" placeholder="Account Number">
+        <input type="text" id="createName" placeholder="Account Holder Name">
+        <input type="number" id="createBalance" placeholder="Initial Balance">
+        <button class="success" onclick="createAccount()">Create Account</button>
+    </div>
+
+    <div class="card">
+        <h3>View Account</h3>
+        <input type="number" id="viewAccNo" placeholder="Enter Account Number">
+        <button onclick="viewAccount()">View Account</button>
+        <div id="accountDetails"></div>
+    </div>
+
+    <div class="card">
+        <h3>Deposit Money</h3>
+        <input type="number" id="depositAccNo" placeholder="Account Number">
+        <input type="number" id="depositAmount" placeholder="Amount to Deposit">
+        <button class="success" onclick="depositMoney()">Deposit</button>
+    </div>
+
+    <div class="card">
+        <h3>Withdraw Money</h3>
+        <input type="number" id="withdrawAccNo" placeholder="Account Number">
+        <input type="number" id="withdrawAmount" placeholder="Amount to Withdraw">
+        <button class="warning" onclick="withdrawMoney()">Withdraw</button>
+    </div>
+
+    <div class="card">
+        <h3>View Transactions</h3>
+        <input type="number" id="transAccNo" placeholder="Account Number">
+        <button onclick="loadTransactions()">Show Transactions</button>
+        <div id="transactionList"></div>
+    </div>
+
+    <div class="card">
+        <h3>Delete Account</h3>
+        <input type="number" id="deleteAccNo" placeholder="Account Number">
+        <button class="danger" onclick="deleteAccount()">Delete Account</button>
+    </div>
+
+    <div id="result"></div>
+</div>
+
+<script>
+    function showMessage(message, color = "black") {
+        const result = document.getElementById("result");
+        result.innerText = message;
+        result.style.color = color;
+    }
+
+    async function createAccount() {
+        const account_no = document.getElementById("createAccNo").value;
+        const name = document.getElementById("createName").value;
+        const balance = document.getElementById("createBalance").value;
+
+        if (!account_no || !name || balance === "") {
+            showMessage("Please fill all create account fields", "red");
+            return;
+        }
+
+        const response = await fetch("/create", {
+            method: "POST",
+            headers: {"Content-Type": "application/json"},
+            body: JSON.stringify({ account_no, name, balance })
+        });
+
+        const data = await response.json();
+        showMessage(data.message, data.success ? "green" : "red");
+    }
+
+    async function viewAccount() {
+        const acc_no = document.getElementById("viewAccNo").value;
+
+        if (!acc_no) {
+            showMessage("Please enter account number", "red");
+            return;
+        }
+
+        const response = await fetch(`/account/${acc_no}`);
+        const data = await response.json();
+
+        const details = document.getElementById("accountDetails");
+
+        if (data.success) {
+            details.innerHTML = `
+                <p><strong>Account No:</strong> ${data.account_no}</p>
+                <p><strong>Name:</strong> ${data.name}</p>
+                <p><strong>Balance:</strong> ₹${data.balance}</p>
+            `;
+            showMessage("Account found", "green");
+        } else {
+            details.innerHTML = "";
+            showMessage(data.message, "red");
+        }
+    }
+
+    async function depositMoney() {
+        const account_no = document.getElementById("depositAccNo").value;
+        const amount = document.getElementById("depositAmount").value;
+
+        if (!account_no || !amount) {
+            showMessage("Please fill deposit details", "red");
+            return;
+        }
+
+        const response = await fetch("/deposit", {
+            method: "POST",
+            headers: {"Content-Type": "application/json"},
+            body: JSON.stringify({ account_no, amount })
+        });
+
+        const data = await response.json();
+        showMessage(data.message, data.success ? "green" : "red");
+    }
+
+    async function withdrawMoney() {
+        const account_no = document.getElementById("withdrawAccNo").value;
+        const amount = document.getElementById("withdrawAmount").value;
+
+        if (!account_no || !amount) {
+            showMessage("Please fill withdraw details", "red");
+            return;
+        }
+
+        const response = await fetch("/withdraw", {
+            method: "POST",
+            headers: {"Content-Type": "application/json"},
+            body: JSON.stringify({ account_no, amount })
+        });
+
+        const data = await response.json();
+        showMessage(data.message, data.success ? "green" : "red");
+    }
+
+    async function loadTransactions() {
+        const acc_no = document.getElementById("transAccNo").value;
+
+        if (!acc_no) {
+            showMessage("Please enter account number", "red");
+            return;
+        }
+
+        const response = await fetch(`/transactions/${acc_no}`);
+        const data = await response.json();
+
+        const list = document.getElementById("transactionList");
+
+        if (data.transactions.length === 0) {
+            list.innerHTML = "<p>No transactions found</p>";
+            showMessage("No transactions found", "red");
+            return;
+        }
+
+        let html = "<ul>";
+        data.transactions.forEach(t => {
+            html += `<li>${t.type} - ₹${t.amount} - ${t.date}</li>`;
+        });
+        html += "</ul>";
+
+        list.innerHTML = html;
+        showMessage("Transactions loaded", "green");
+    }
+
+    async function deleteAccount() {
+        const account_no = document.getElementById("deleteAccNo").value;
+
+        if (!account_no) {
+            showMessage("Please enter account number", "red");
+            return;
+        }
+
+        const confirmDelete = confirm("Are you sure you want to delete this account?");
+        if (!confirmDelete) return;
+
+        const response = await fetch("/delete", {
+            method: "POST",
+            headers: {"Content-Type": "application/json"},
+            body: JSON.stringify({ account_no })
+        });
+
+        const data = await response.json();
+        showMessage(data.message, data.success ? "green" : "red");
+    }
+</script>
+</body>
+</html>
